@@ -147,7 +147,7 @@ def text_to_children(text: str) -> Sequence[HTMLNode]:
 
 def blocktype_to_html_node(block: str) -> ParentNode:
     block_type = block_to_block_type(block)
-    match block_to_block_type(block):
+    match block_type:
         case BlockType.HEADING:
             heading_split = block.split(" ", 1)
             max_headers = 6
@@ -207,3 +207,12 @@ def markdown_to_html_node(markdown: str) -> HTMLNode:
         child = blocktype_to_html_node(block)
         children.append(child)
     return ParentNode("div", children=children)
+
+
+def extract_title(markdown: str) -> str:
+    markdown_blocks: list[str] = markdown_to_blocks(markdown)
+    for block in markdown_blocks:
+        if block.startswith("# "):
+            return block.lstrip("#").strip()
+    error = "No h1 header found"
+    raise ValueError(error)
