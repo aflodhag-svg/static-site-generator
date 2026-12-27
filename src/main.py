@@ -2,19 +2,22 @@ import logging
 import os
 import shutil
 
+from split_delimiter import extract_title, markdown_to_html_node
+
 logger = logging.getLogger(__name__)
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    source = "static"
-    destination = "public"
+    source: str = "static"
+    destination: str = "public"
     delete_and_copy(source, destination)
+    generate_page("content/index.md", "template.html", "public/index.html")
 
 def delete_and_copy(
     source: str | os.PathLike[str],
     destination: str | os.PathLike[str]) -> None:
     if os.path.exists(source) is False:
-        error = "invalid source path"
+        error: str = "invalid source path"
         raise ValueError(error)
     if os.path.isdir(destination):
            shutil.rmtree(destination)
@@ -24,11 +27,11 @@ def delete_and_copy(
     def _recursive_copying(
         src: str | os.PathLike[str],
         dst: str | os.PathLike[str]) -> None:
-            directory_list = os.listdir(src)
+            directory_list: list[str] = os.listdir(src)
             for item in directory_list:
-                joined_item = os.path.join(src, item)
+                joined_item: str = os.path.join(src, item)
                 if os.path.isdir(joined_item):
-                    dst_directory = os.path.join(dst, item)
+                    dst_directory: str = os.path.join(dst, item)
                     logger.info("Copying %s to %s", joined_item, dst)
                     os.mkdir(dst_directory)
                     _recursive_copying(joined_item, dst_directory)
@@ -36,6 +39,32 @@ def delete_and_copy(
                     logger.info("Copying %s to %s", joined_item, dst)
                     shutil.copy(joined_item, dst)
     _recursive_copying(source, destination)
+
+
+
+def generate_page(from_path: str, template_path: str, dest_path: str) -> None:
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}.")
+    from_path_content: str = ""
+    template_path_content: str = ""
+    with (
+        open(from_path, encoding="utf-8") as f,
+        open(template_path, encoding="utf-8") as r,
+    ):
+        from_path_content = f.read()
+        template_path_content = r.read()
+    from_path_html = markdown_to_html_node(from_path_content).to_html()
+    extracted_title = extract_title(from_path_content)
+    updated_title = template_path_content.replace("{{ Title }}", extracted_title)
+    updated_content = updated_title.replace("{{ Content }}", from_path_html)
+    dir_name = os.path.dirname(dest_path)
+    if dir_name:
+       os.makedirs(dir_name, exist_ok = True)
+    with open(dest_path, mode = "w", encoding="utf-8") as o:
+        o.write(updated_content)
+
+
+
+
 
 if __name__ == "__main__":
     main()

@@ -22,12 +22,13 @@ class HTMLNode:
         self.props = props
 
     def to_html(self) -> str:
-        raise NotImplementedError
+        error: str = "You were not supposed to call this."
+        raise NotImplementedError(error)
 
     def props_to_html(self) -> str:
         if self.props == {} or self.props is None:
             return ""
-        result = ""
+        result: str = ""
         for key, value in self.props.items():
             result += f' {key}="{value}"'
         return result
@@ -48,7 +49,7 @@ class HTMLNode:
 
     @override
     def __hash__(self) -> int:
-        message = "HTMLNode's should never be hashed."
+        message: str = "HTMLNode's should never be hashed."
         raise TypeError(message)
 
 class LeafNode(HTMLNode):
@@ -62,7 +63,7 @@ class LeafNode(HTMLNode):
     @override
     def to_html(self) -> str:
         if self.value is None:
-            message = "LeafNodes to_html was not provided with a value"
+            message: str = "LeafNodes to_html was not provided with a value"
             raise ValueError(message)
         if self.tag is None:
             return str(self.value)
@@ -84,7 +85,7 @@ class LeafNode(HTMLNode):
 
     @override
     def __hash__(self) -> int:
-        message = "LeafNodes should never be hashed."
+        message: str = "LeafNodes should never be hashed."
         raise TypeError(message)
 
 
@@ -100,15 +101,15 @@ class ParentNode(HTMLNode):
     @override
     def to_html(self) -> str:
         if self.tag is None:
-            error1 = "No tag"
+            error1: str = "No tag"
             raise ValueError(error1)
         if self.children is None:
-            error2 = "No children"
+            error2: str = "No children"
             raise ValueError(error2)
         if self.children == []:
-            error3 = "List of children is empty"
+            error3: str = "List of children is empty"
             raise ValueError(error3)
-        html_string = f"<{self.tag}{self.props_to_html()}>"
+        html_string: str = f"<{self.tag}{self.props_to_html()}>"
         for child in self.children:
                html_string += child.to_html()
         html_string += f"</{self.tag}>"

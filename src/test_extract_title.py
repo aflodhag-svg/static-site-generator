@@ -9,3 +9,9 @@ class TestExtractTitle(unittest.TestCase):
         expected = "Title"
         extracted = extract_title(markdown)
         self.assertEqual(expected, extracted)
+
+    def test_extract_title_valueerror(self):
+        markdown = (
+            " Title\n\n")
+        with self.assertRaises(ValueError):
+            extract_title(markdown)

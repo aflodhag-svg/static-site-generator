@@ -77,6 +77,22 @@ class TestSplitNodesLink(unittest.TestCase):
             ],
         )
 
+    def test_duplicate_links(self):
+        node = TextNode(
+            "Read [link1](https://example.com/1) or [link1](https://example.com/1) for info.",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertEqual(
+            new_nodes,
+            [
+                TextNode("Read ", TextType.TEXT),
+                TextNode("link1", TextType.LINK, "https://example.com/1"),
+                TextNode(" or ", TextType.TEXT),
+                TextNode("link1", TextType.LINK, "https://example.com/1"),
+                TextNode(" for info.", TextType.TEXT),
+            ],
+        )
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,9 +17,9 @@ def split_nodes_delimiter(
         if node.text_type != TextType.TEXT:
             output_list.append(node)
             continue
-        new_nodes = node.text.split(delimiter)
+        new_nodes: list[str] = node.text.split(delimiter)
         if len(new_nodes) % 2 == 0:
-            error = "No closing delimiter"
+            error: str = "No closing delimiter"
             raise ValueError(error)
         for i, v in enumerate(new_nodes):
             if v == "":
@@ -41,20 +41,20 @@ def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
         if node.text_type != TextType.TEXT:
             output_list.append(node)
             continue
-        new_nodes = extract_markdown_images(node.text)
+        new_nodes: list[tuple[str,str]] = extract_markdown_images(node.text)
         if new_nodes == []:
             output_list.append(node)
             continue
-        remaining_text = node.text
+        remaining_text: str = node.text
         for alt_text, url in new_nodes:
-            marker = f"![{alt_text}]({url})"
-            sections = remaining_text.split(marker, 1)
-            text_to_append = TextNode(sections[0], TextType.TEXT)
+            marker: str = f"![{alt_text}]({url})"
+            sections: list[str] = remaining_text.split(marker, 1)
+            text_to_append: TextNode = TextNode(sections[0], TextType.TEXT)
             if sections[0] != "":
                temp_list.append(text_to_append)
             temp_list.append(TextNode(alt_text, TextType.IMAGE, url))
             remaining_text = sections[1]
-        final_node = TextNode(remaining_text, TextType.TEXT)
+        final_node: TextNode = TextNode(remaining_text, TextType.TEXT)
         if final_node.text != "":
            temp_list.append(final_node)
         output_list.extend(temp_list)
@@ -62,6 +62,7 @@ def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
 
 
 
+# This is meant to filter out links, I think?
 
 def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
     output_list: list[TextNode] = []
@@ -70,20 +71,23 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
         if node.text_type != TextType.TEXT:
             output_list.append(node)
             continue
-        new_nodes = extract_markdown_links(node.text)
+        new_nodes: list[tuple[str, str]] = extract_markdown_links(node.text)
         if new_nodes == []:
             output_list.append(node)
             continue
-        remaining_text = node.text
+        remaining_text: str = node.text
         for alt_text, url in new_nodes:
-            marker = f"[{alt_text}]({url})"
-            sections = remaining_text.split(marker, 1)
-            text_to_append = TextNode(sections[0], TextType.TEXT)
+            marker: str = f"[{alt_text}]({url})"
+            sections: list[str] = remaining_text.split(marker, 1)
+            dupe_guard: int = 2
+            if len(sections) < dupe_guard:
+                continue
+            text_to_append: TextNode = TextNode(sections[0], TextType.TEXT)
             if sections[0] != "":
                temp_list.append(text_to_append)
             temp_list.append(TextNode(alt_text, TextType.LINK, url))
             remaining_text = sections[1]
-        final_node = TextNode(remaining_text, TextType.TEXT)
+        final_node: TextNode = TextNode(remaining_text, TextType.TEXT)
         if final_node.text != "":
            temp_list.append(final_node)
         output_list.extend(temp_list)
@@ -92,23 +96,23 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
 
 
 def text_to_textnodes(text: str) -> list[TextNode]:
-    converted_text = [TextNode(text, TextType.TEXT)]
-    split_nodes_run1 = split_nodes_delimiter(converted_text, "**", TextType.BOLD)
-    split_nodes_run2 = split_nodes_delimiter(split_nodes_run1, "`", TextType.CODE)
-    split_nodes_run3 = split_nodes_delimiter(split_nodes_run2, "_", TextType.ITALIC)
-    split_image_run = split_nodes_image(split_nodes_run3)
+    converted_text: list[TextNode] = [TextNode(text, TextType.TEXT)]
+    split_nodes_run1: list[TextNode] = split_nodes_delimiter(converted_text, "**", TextType.BOLD)
+    split_nodes_run2: list[TextNode] = split_nodes_delimiter(split_nodes_run1, "`", TextType.CODE)
+    split_nodes_run3: list[TextNode] = split_nodes_delimiter(split_nodes_run2, "_", TextType.ITALIC)
+    split_image_run: list[TextNode] = split_nodes_image(split_nodes_run3)
     return split_nodes_link(split_image_run)
 
 
 
 def markdown_to_blocks(markdown: str) -> list[str]:
-    split_markdown = markdown.split("\n\n")
+    split_markdown: list[str] = markdown.split("\n\n")
     stripped_markdown = list(map(str.strip, split_markdown))
     return [item for item in stripped_markdown if item != ""]
 
 
 def block_to_block_type(block: str) -> BlockType:
-    split_block = block.split("\n")
+    split_block: list[str] = block.split("\n")
     # Checking for hashtags in block;
     # if between 1-6 followed by a space, it is a heading. Otherwise, move on.
     if block.startswith(("# ", "## ", "### ", "#### ", "##### ", "###### ")):
@@ -146,65 +150,65 @@ def text_to_children(text: str) -> Sequence[HTMLNode]:
 
 
 def blocktype_to_html_node(block: str) -> ParentNode:
-    block_type = block_to_block_type(block)
+    block_type: BlockType = block_to_block_type(block)
     match block_type:
         case BlockType.HEADING:
-            heading_split = block.split(" ", 1)
-            max_headers = 6
+            heading_split: list[str] = block.split(" ", 1)
+            max_headers: int = 6
             if len(heading_split[0]) > max_headers:
-                error = "Invalid routing has made amount of headers exceed 6"
+                error: str = "Invalid routing has made amount of headers exceed 6"
                 raise ValueError(error)
-            level = f"h{len(heading_split[0])}"
-            text = heading_split[1]
-            children: Sequence[HTMLNode] = text_to_children(text)
+            level: str = f"h{len(heading_split[0])}"
+            heading_text: str = heading_split[1]
+            children: Sequence[HTMLNode] = text_to_children(heading_text)
             return ParentNode(level, children=children)
         case BlockType.QUOTE:
-            quote_split = block.split("\n")
-            stripped_list = [
+            quote_split: list[str] = block.split("\n")
+            stripped_list: list[str] = [
                 line.lstrip(">").strip() for line in quote_split
             ]
-            text = " ".join([line for line in stripped_list if line])
-            children = text_to_children(text)
+            joined_quote_text: str = " ".join([line for line in stripped_list if line])
+            children = text_to_children(joined_quote_text)
             return ParentNode("blockquote", children=children)
         case BlockType.CODE:
-            split_block = block.split("\n")
-            first_last_gone = split_block[1:-1]
-            text = "\n".join(first_last_gone) + "\n"
-            code_node = TextNode(text, TextType.CODE)
-            leaf = text_node_to_html_node(code_node)
+            split_code_block: list[str] = block.split("\n")
+            first_last_gone: list[str] = split_code_block[1:-1]
+            joined_code_text: str = "\n".join(first_last_gone) + "\n"
+            code_node: TextNode = TextNode(joined_code_text, TextType.CODE)
+            leaf: LeafNode = text_node_to_html_node(code_node)
             return ParentNode("pre", children=[leaf])
         case BlockType.UNORDERED_LIST:
-            split_list = block.split("\n")
+            split_list: list[str] = block.split("\n")
             line_list: list[ParentNode] = []
             for line in split_list:
-                cleaned_line = line.lstrip("-").strip()
-                children = text_to_children(cleaned_line)
-                to_append = ParentNode("li", children=children)
-                line_list.append(to_append)
+                cleaned_line: str = line.lstrip("-").strip()
+                new_children: Sequence[HTMLNode] = text_to_children(cleaned_line)
+                line_to_append: ParentNode = ParentNode("li", children=new_children)
+                line_list.append(line_to_append)
             return ParentNode("ul", children=line_list)
         case BlockType.ORDERED_LIST:
-            split_block = block.split("\n")
+            split_block: list[str] = block.split("\n")
             ordered_lines: list[ParentNode] = []
             for line in split_block:
-                period_found = line.split(".", 1)
-                stuff_removed = period_found[1].strip()
-                children = text_to_children(stuff_removed)
-                to_append = ParentNode("li", children=children)
+                period_found: list[str] = line.split(".", 1)
+                stuff_removed: str = period_found[1].strip()
+                ordered_children: Sequence[HTMLNode] = text_to_children(stuff_removed)
+                to_append: ParentNode = ParentNode("li", children=ordered_children)
                 ordered_lines.append(to_append)
             return ParentNode("ol", children=ordered_lines)
         case BlockType.PARAGRAPH:
-            new_string = " ".join(block.split("\n"))
-            children = text_to_children(new_string)
-            return ParentNode("p", children=children)
+            new_string: str = " ".join(block.split("\n"))
+            paragraph_children: Sequence[HTMLNode] = text_to_children(new_string)
+            return ParentNode("p", children=paragraph_children)
     assert_never(block_type)
 
 
 
 def markdown_to_html_node(markdown: str) -> HTMLNode:
-    blocked = markdown_to_blocks(markdown)
+    blocked: list[str] = markdown_to_blocks(markdown)
     children: list[ParentNode] = []
     for block in blocked:
-        child = blocktype_to_html_node(block)
+        child: ParentNode = blocktype_to_html_node(block)
         children.append(child)
     return ParentNode("div", children=children)
 
