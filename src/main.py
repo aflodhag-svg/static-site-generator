@@ -9,10 +9,10 @@ logger = logging.getLogger(__name__)
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    source: str = "static"
+    source: str = "content"
     destination: str = "public"
-    delete_and_copy(source, destination)
-    generate_page("content/index.md", "template.html", "public/index.html")
+    template: str = "template.html"
+    generate_pages_recursive(source, template, destination)
 
 def delete_and_copy(
     source: str | Path,
@@ -65,14 +65,27 @@ def generate_page(from_path: str | Path, template_path: str | Path, dest_path: s
 
 
 def generate_pages_recursive(
-    dir_path_content: str | Path,
-    template_path: str | Path,
-    dest_dir_path: str | Path) -> None:
-        pass
-
-
-
-
+    dir_path_content: str,
+    template_path: str,
+    dest_dir_path: str) -> None:
+    # Get a list of the source directory first. Makes sense.
+    directory_list: list[str] = os.listdir(dir_path_content)
+    # Loop over items in the directory list; also makes sense.
+    for item in directory_list:
+        # We get the full source path of the current file being scanned,
+        # as well as the full destination path.
+        full_source_path: str = os.path.join(dir_path_content, item)
+        full_dest_path: str = os.path.join(dest_dir_path, item)
+        # If it is a file, we go down this path
+        if os.path.isfile(full_source_path) and full_source_path.endswith(".md"):
+                # Type changes to make with_suffix work so we can generate a page, and logging.
+                pathed_extension: Path = Path(full_dest_path)
+                changed_extension: str = str(pathed_extension.with_suffix(".html"))
+                logger.info("Changing and moving %s to %s", full_source_path, changed_extension)
+                generate_page(full_source_path, template_path, changed_extension)
+        # If it's a directory, just recurse into it.
+        if os.path.isdir(full_source_path):
+            generate_pages_recursive(full_source_path, template_path, full_dest_path)
 
 if __name__ == "__main__":
     main()
