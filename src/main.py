@@ -23,10 +23,11 @@ def generate_page_helper(template: str, title: str, content: str, basepath: str 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    source: str = "basepath"
+    source: str = "content"
     destination: str = "docs"
     template: str = "template.html"
     basepath = sys.argv[1] if len(sys.argv) > 1  else "/"
+    delete_and_copy("static", "docs")
     generate_pages_recursive(source, template, destination, basepath)
 
 #Assignment does not say to remove this function, but it's not longer in use.
