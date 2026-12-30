@@ -7,11 +7,10 @@ from textnode import BlockType, TextNode, TextType, text_node_to_html_node
 
 
 def split_nodes_delimiter(
-    old_nodes: list[TextNode],
-    delimiter: str,
-    text_type: TextType) -> list[TextNode]:
+    old_nodes: list[TextNode], delimiter: str, text_type: TextType
+) -> list[TextNode]:
 
-    output_list:list [TextNode] = []
+    output_list: list[TextNode] = []
     for node in old_nodes:
         temp_list: list[TextNode] = []
         if node.text_type != TextType.TEXT:
@@ -32,8 +31,6 @@ def split_nodes_delimiter(
     return output_list
 
 
-
-
 def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
     output_list: list[TextNode] = []
     for node in old_nodes:
@@ -41,7 +38,7 @@ def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
         if node.text_type != TextType.TEXT:
             output_list.append(node)
             continue
-        new_nodes: list[tuple[str,str]] = extract_markdown_images(node.text)
+        new_nodes: list[tuple[str, str]] = extract_markdown_images(node.text)
         if new_nodes == []:
             output_list.append(node)
             continue
@@ -51,18 +48,18 @@ def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
             sections: list[str] = remaining_text.split(marker, 1)
             text_to_append: TextNode = TextNode(sections[0], TextType.TEXT)
             if sections[0] != "":
-               temp_list.append(text_to_append)
+                temp_list.append(text_to_append)
             temp_list.append(TextNode(alt_text, TextType.IMAGE, url))
             remaining_text = sections[1]
         final_node: TextNode = TextNode(remaining_text, TextType.TEXT)
         if final_node.text != "":
-           temp_list.append(final_node)
+            temp_list.append(final_node)
         output_list.extend(temp_list)
     return output_list
 
 
-
 # This is meant to filter out links, I think?
+
 
 def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
     output_list: list[TextNode] = []
@@ -84,15 +81,14 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
                 continue
             text_to_append: TextNode = TextNode(sections[0], TextType.TEXT)
             if sections[0] != "":
-               temp_list.append(text_to_append)
+                temp_list.append(text_to_append)
             temp_list.append(TextNode(alt_text, TextType.LINK, url))
             remaining_text = sections[1]
         final_node: TextNode = TextNode(remaining_text, TextType.TEXT)
         if final_node.text != "":
-           temp_list.append(final_node)
+            temp_list.append(final_node)
         output_list.extend(temp_list)
     return output_list
-
 
 
 def text_to_textnodes(text: str) -> list[TextNode]:
@@ -102,7 +98,6 @@ def text_to_textnodes(text: str) -> list[TextNode]:
     split_nodes_run3: list[TextNode] = split_nodes_delimiter(split_nodes_run2, "_", TextType.ITALIC)
     split_image_run: list[TextNode] = split_nodes_image(split_nodes_run3)
     return split_nodes_link(split_image_run)
-
 
 
 def markdown_to_blocks(markdown: str) -> list[str]:
@@ -119,9 +114,11 @@ def block_to_block_type(block: str) -> BlockType:
         return BlockType.HEADING
     # Checking if the block starts and ends with backticks and is multiline,
     # in which case it is code. Otherwise, move on.
-    if (len(split_block) > 1
+    if (
+        len(split_block) > 1
         and split_block[0].startswith("```")
-        and split_block[-1].startswith("```")):
+        and split_block[-1].startswith("```")
+    ):
         return BlockType.CODE
     # Checking if all lines starts with >, in which case it is a quote block;
     # otherwise, not.
@@ -130,15 +127,17 @@ def block_to_block_type(block: str) -> BlockType:
     # Checking if all lines starts with a dash and a space,
     # in which case it is an unordered list. Otherwise, moves on.
     if all(line.startswith("- ") for line in split_block):
-            return BlockType.UNORDERED_LIST
+        return BlockType.UNORDERED_LIST
     # Checking if the first line starts with 1.
     # and all following lines increment the number by 1,
     # in which case it is an ordered list. Otherwise, move to the final check
     if block.startswith("1. ") and all(
-        line.startswith(f"{i}. ") for i, line in enumerate(split_block, start=1)):
-            return BlockType.ORDERED_LIST
+        line.startswith(f"{i}. ") for i, line in enumerate(split_block, start=1)
+    ):
+        return BlockType.ORDERED_LIST
     # If none of the above, then it is a paragraph!
     return BlockType.PARAGRAPH
+
 
 def text_to_children(text: str) -> Sequence[HTMLNode]:
     text_node = text_to_textnodes(text)
@@ -164,9 +163,7 @@ def blocktype_to_html_node(block: str) -> ParentNode:
             return ParentNode(level, children=children)
         case BlockType.QUOTE:
             quote_split: list[str] = block.split("\n")
-            stripped_list: list[str] = [
-                line.lstrip(">").strip() for line in quote_split
-            ]
+            stripped_list: list[str] = [line.lstrip(">").strip() for line in quote_split]
             joined_quote_text: str = " ".join([line for line in stripped_list if line])
             children = text_to_children(joined_quote_text)
             return ParentNode("blockquote", children=children)
@@ -201,7 +198,6 @@ def blocktype_to_html_node(block: str) -> ParentNode:
             paragraph_children: Sequence[HTMLNode] = text_to_children(new_string)
             return ParentNode("p", children=paragraph_children)
     assert_never(block_type)
-
 
 
 def markdown_to_html_node(markdown: str) -> HTMLNode:

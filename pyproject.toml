@@ -9,6 +9,7 @@ src = ["src"]
      "CPY",
      "PTH",
      "T201",
+     "COM812",
  ]
  exclude = [
      "**/test_*.py",
